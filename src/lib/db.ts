@@ -1,7 +1,6 @@
 import mysql, { Pool, PoolOptions, RowDataPacket, ResultSetHeader } from 'mysql2/promise';
 
 declare global {
-  // eslint-disable-next-line no-var
   var __scopeguardPool: Pool | undefined;
 }
 

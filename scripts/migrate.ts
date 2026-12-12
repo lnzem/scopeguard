@@ -140,7 +140,14 @@ async function main(): Promise<void> {
     await runSqlFile(conn, 'db/logic.sql');
 
     if (process.argv.includes('--seed')) {
-      await runSqlFile(conn, 'db/seed.sql');
+      const [rows] = await conn.query<mysql.RowDataPacket[]>(
+        'SELECT COUNT(*) AS cnt FROM Users'
+      );
+      if (Number(rows[0]?.cnt ?? 0) === 0) {
+        await runSqlFile(conn, 'db/seed.sql');
+      } else {
+        console.log('Skipping db/seed.sql (Users table already has rows).');
+      }
     }
   } finally {
     await conn.end();
