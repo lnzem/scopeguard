@@ -1,4 +1,4 @@
-import mysql, { Pool, PoolOptions, RowDataPacket, ResultSetHeader } from 'mysql2/promise';
+import mysql, { Pool, PoolConnection, PoolOptions, RowDataPacket, ResultSetHeader } from 'mysql2/promise';
 
 declare global {
   var __scopeguardPool: Pool | undefined;
@@ -41,4 +41,21 @@ export async function execute(
 ): Promise<ResultSetHeader> {
   const [result] = await getPool().execute<ResultSetHeader>(sql, params);
   return result;
+}
+
+export async function withTransaction<T>(
+  fn: (conn: PoolConnection) => Promise<T>
+): Promise<T> {
+  const conn = await getPool().getConnection();
+  try {
+    await conn.beginTransaction();
+    const result = await fn(conn);
+    await conn.commit();
+    return result;
+  } catch (err) {
+    await conn.rollback();
+    throw err;
+  } finally {
+    conn.release();
+  }
 }
